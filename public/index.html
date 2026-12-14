@@ -9,16 +9,16 @@
   <body>
     <header class="topbar">
       <div class="brand-block">
-        <span class="badge">MVP Profile 0.3</span>
+        <span class="badge">Open Agentic Web / 0.3</span>
         <h1>Agentic Relay Studio</h1>
         <p class="subtitle">
-          Browser-native multi-agent DAG router, manifest validator, and peer consent console
+          Investigate a sample incident and see exactly which agents acted on it.
         </p>
       </div>
       <div class="topbar-actions">
         <span id="mode-pill" class="pill pill-offline">Offline Deterministic Mode</span>
         <button id="open-settings-btn" type="button" class="btn btn-secondary">
-          AI Model Settings (BYOK)
+          Model settings
         </button>
         <button id="reset-state-btn" type="button" class="btn btn-ghost">Reset State</button>
       </div>
@@ -26,35 +26,35 @@
 
     <main class="layout">
       <section class="panel">
-        <h2>Task Dispatch</h2>
+        <h2>Incident desk</h2>
         <div class="preset-row" id="preset-row">
           <button
             type="button"
             class="preset-btn"
             data-prompt="Triage checkout latency spike on INC-402, validate the site manifest, and stage a traffic shift."
           >
-            Triage + Stage Patch
+            Stage a patch
           </button>
           <button
             type="button"
             class="preset-btn"
-            data-prompt="Run a cross-network compliance audit on incident INC-402 before dispatching a patch."
+            data-prompt="Review incident INC-402 with the compliance peer and audit the site manifest."
           >
-            Cross-Network Peer Audit
+            Peer review
           </button>
           <button
             type="button"
             class="preset-btn"
             data-prompt="Evaluate diamond DAG routing: audit manifest schema and check active incident backlog INC-402."
           >
-            Diamond DAG Reuse
+            Check two paths
           </button>
           <button
             type="button"
             class="preset-btn"
             data-prompt="Commit emergency failover dispatch for INC-402 to primary standby region."
           >
-            Irreversible Dispatch
+            Dispatch
           </button>
         </div>
 
@@ -75,26 +75,26 @@
           <div class="form-footer">
             <label class="checkbox-label">
               <input type="checkbox" id="simulate-cycle-checkbox" />
-              Trigger active-stack cycle guard check
+              Simulate a routing loop
             </label>
-            <button id="run-btn" type="submit" class="btn btn-primary">Run Agent Network</button>
+            <button id="run-btn" type="submit" class="btn btn-primary">Run request</button>
           </div>
         </form>
 
         <div class="subpanel">
-          <h3>Coordinator Response</h3>
-          <div id="response-status" class="status-line">Ready.</div>
-          <pre id="response-output" class="output-box">Run a scenario above to see multi-agent routing and execution output.</pre>
+          <h3>Result</h3>
+          <div role="status" id="response-status" class="status-line">Ready.</div>
+          <pre id="response-output" class="output-box">Pick a request and run it. All incident changes stay in this tab.</pre>
         </div>
 
         <div class="subpanel">
-          <h3>Local Site State &amp; Receipts</h3>
+          <h3>Sample incidents and local receipts</h3>
           <div id="incidents-view" class="state-grid"></div>
         </div>
       </section>
 
       <section class="panel">
-        <h2>DAG Routing &amp; Execution Trace</h2>
+        <h2><span>Execution trace</span><button type="button" disabled id="download-trace" class="btn btn-secondary">Save trace</button></h2>
         <div id="budget-bar" class="budget-bar">
           <span>Invocations: 0</span>
           <span>Peer Hops: 0</span>
@@ -102,21 +102,21 @@
         </div>
 
         <div class="subpanel">
-          <h3>Routed Graph Edges</h3>
+          <h3>Agent handoffs</h3>
           <div id="trace-edges" class="trace-list">
             <p class="muted">No edges recorded yet.</p>
           </div>
         </div>
 
         <div class="subpanel">
-          <h3>Execution &amp; Privacy Events (sly_data Redacted)</h3>
+          <h3>Events and redacted private fields</h3>
           <div id="trace-events" class="trace-list">
             <p class="muted">No events recorded yet.</p>
           </div>
         </div>
 
         <div class="subpanel">
-          <h3>Published Artifacts &amp; Schema Conformance</h3>
+          <h3>Published files</h3>
           <div id="conformance-view" class="conformance-box">Checking manifest...</div>
           <div class="artifact-links">
             <a href="./agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json</a>
@@ -134,11 +134,12 @@
 
     <dialog id="settings-dialog" class="modal">
       <form id="settings-form" method="dialog" class="modal-card">
-        <h3>AI Model Settings (Browser-Only BYOK)</h3>
+        <h3>Model and peer settings</h3>
         <p class="muted">
-          Keys stay in origin localStorage. They are sent only to your chosen router URL and never
-          shared with peer networks or written to manifests.
+          Your browser stores the key on this origin. Only the selected model service receives it. A custom peer runs a read-only review using that model and may incur charges.
         </p>
+        <label class="field-label" for="peer-url">Peer network URL (blank uses the local desk)</label>
+        <input id="peer-url" type="url" class="text-input" placeholder="https://example.org/review" />
         <label class="field-label" for="byok-url">OpenAI-compatible Base URL</label>
         <input
           id="byok-url"

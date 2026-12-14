@@ -87,7 +87,7 @@
     {
       "name": "risk_scorer",
       "function": {
-        "description": "Scores deployment blast radius and emits a clearance token in sly_data when safe.",
+        "description": "Calculates a demo risk score from the incident and returns a review marker.",
         "capabilities": [
           "risk",
           "blast-radius",
@@ -107,7 +107,7 @@
           ]
         }
       },
-      "instructions": "Score operational risk from 0 to 100 and summarize rollback readiness.",
+      "instructions": "Score the sample change from 0 to 100 using severity, latency and staged traffic.",
       "allow": {
         "to_upstream": {
           "sly_data": [

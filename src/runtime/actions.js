@@ -186,6 +186,13 @@ export class SiteActionRegistry {
 
   validateArguments(def, args) {
     const payload = args && typeof args === "object" && !Array.isArray(args) ? args : {};
+    if (payload !== args || Object.keys(payload).some((k) => !Object.hasOwn(def.schema.properties, k))) {
+      return { ok: false, error: "Unexpected action arguments." };
+    }
+    if (payload.trafficPercent !== undefined &&
+        (!Number.isFinite(payload.trafficPercent) || payload.trafficPercent < 0 || payload.trafficPercent > 100)) {
+      return { ok: false, error: "Traffic percentage must be between 0 and 100." };
+    }
     const required = def.schema?.required || [];
     for (const key of required) {
       if (
@@ -232,15 +239,17 @@ export class SiteActionRegistry {
       };
     }
 
-    if (def.effect === "irreversible") {
-      if (typeof context.onConfirmIrreversible !== "function") {
+    if (def.effect !== "read") {
+      const confirm = def.effect === "write" ? context.onConfirmWrite : context.onConfirmIrreversible;
+      if (typeof confirm !== "function") {
         return {
           status: "denied",
-          error: `Irreversible action '${def.toolName}' rejected: no confirmation handler available.`,
+          error: `Site action '${def.toolName}' rejected: no confirmation handler available.`,
         };
       }
       const confirmStart = Date.now();
-      const approved = await context.onConfirmIrreversible({
+      const approved = await confirm({
+        destination: context.origin,
         action: def.name,
         toolName: def.toolName,
         effect: def.effect,
@@ -250,18 +259,22 @@ export class SiteActionRegistry {
       if (typeof context.onPauseDuration === "function") {
         context.onPauseDuration(Date.now() - confirmStart);
       }
-      if (!approved) {
+      if (approved !== true) {
         return {
           status: "denied",
-          error: `Visitor declined irreversible action '${def.toolName}'.`,
+          error: `Visitor declined site action '${def.toolName}'.`,
         };
       }
     }
 
     try {
+      context.checkBudget?.();
       const rawResult = await def.handler(validation.payload, {
         slyData: context.slyData || {},
       });
+      if (rawResult?.ok === false) {
+        return { status: "error", effect: def.effect, error: rawResult.error };
+      }
       const slyOut = rawResult?.sly_data || null;
       const cleanResult = { ...rawResult };
       delete cleanResult.sly_data;

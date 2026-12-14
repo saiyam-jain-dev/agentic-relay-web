@@ -1,5 +1,18 @@
-import { SiteActionRegistry } from "/src/runtime/actions.js";
-import { AgenticRelayEngine } from "/src/runtime/engine.js";
+import { SiteActionRegistry } from "./src/runtime/actions.js";
+import { AgenticRelayEngine } from "./src/runtime/engine.js";
+
+import { isAllowedWebOrigin } from "./src/runtime/validator.js";
+const peerInput = document.getElementById("peer-url");
+const downloadTrace = document.getElementById("download-trace");
+let traceFile;
+downloadTrace.addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(traceFile, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.download = "relay-trace.json";
+  link.href = url;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 
 const BYOK_STORAGE_KEY = "agentic_relay_byok_profile_v1";
 
@@ -63,7 +76,7 @@ function syncByokPill() {
     elements.modePill.textContent = `BYOK Active (${profile.model || "custom"})`;
     elements.modePill.className = "pill pill-byok";
   } else {
-    elements.modePill.textContent = "Offline Deterministic Mode";
+    elements.modePill.textContent = "Local rules";
     elements.modePill.className = "pill pill-offline";
   }
 }
@@ -117,7 +130,15 @@ function renderSiteState() {
   elements.incidentsView.innerHTML = cards.join("");
 }
 
+function escapeText(value) {
+  const node = document.createElement("span");
+  node.textContent = String(value);
+  return node.innerHTML;
+}
+
 function renderTrace(result) {
+  traceFile = { budget: result.budget, ...result.trace };
+  downloadTrace.disabled = !result.trace?.events?.length;
   const budget = result.budget || { invocations: 0, peerHops: 0, elapsedActiveMs: 0 };
   elements.budgetBar.innerHTML = [
     `<span>Invocations: ${budget.invocations}/${budget.maxInvocations || "-"}</span>`,
@@ -136,7 +157,7 @@ function renderTrace(result) {
         const bdPart = edge.breakdown
           ? `<br/><code>match=${edge.breakdown.match}, trust=${edge.breakdown.effectiveTrust}, latFactor=${edge.breakdown.latencyFactor}</code>`
           : "";
-        return `<div class="trace-item"><strong>${edge.from} -> ${edge.to}</strong> [${edge.kind}, ${edge.status}${scorePart}${errPart}]${bdPart}</div>`;
+        return `<div class="trace-item"><strong>${escapeText(edge.from)} &rarr; ${escapeText(edge.to)}</strong> [${edge.kind}, ${edge.status}${scorePart}${errPart}]${bdPart}</div>`;
       })
       .join("");
   }
@@ -148,13 +169,13 @@ function renderTrace(result) {
     elements.traceEvents.innerHTML = events
       .map(
         (ev) =>
-          `<div class="trace-item"><code>#${ev.seq} ${ev.type}</code> ${JSON.stringify({
+          `<div class="trace-item"><code>#${ev.seq} ${escapeText(ev.type)}</code> ${escapeText(JSON.stringify({
             agent: ev.agentName || ev.toolName || ev.networkName || undefined,
             status: ev.status || undefined,
             approved: ev.approved,
             slyData: ev.slyData,
             error: ev.error,
-          })}</div>`
+          }))}</div>`
       )
       .join("");
   }
@@ -170,10 +191,12 @@ async function bootRuntime() {
 
   const networks = {};
   for (const entry of manifest.networks || []) {
-    const netRes = await fetch(entry.hocon);
+    if (new URL(entry.hocon, location.href).origin !== location.origin) throw new Error("Expected a bundled definition.");
+    const netRes = await fetch(entry.hocon, { redirect: "error" });
     networks[entry.name] = await netRes.json();
   }
 
+  links.networks.relay_dispatch.compliance_peer = loadByokProfile().peerUrl || "./compliance_desk";
   actionRegistry = new SiteActionRegistry({ manifest, links });
   engine = new AgenticRelayEngine({
     baseUrl: window.location.href,
@@ -183,23 +206,28 @@ async function bootRuntime() {
     actionRegistry,
     onConsent: (req) =>
       askUserConsent({
-        title: "Third-Party / Peer Network Consent",
+        title: "Allow this peer review?",
         body: `Allow ${req.callerOrigin} to load '${req.networkName}' from ${req.origin}? Your BYOK key will not be sent to the peer.`,
+        payload: req,
+      }),
+    onConfirmWrite: (req) =>
+      askUserConsent({
+        title: "Stage this traffic shift?",
+        body: "Only the sample incident in this tab will change. Reset State clears the patch.",
         payload: req,
       }),
     onConfirmIrreversible: (req) =>
       askUserConsent({
-        title: "Confirm Irreversible Site Action",
-        body: `The agent proposed irreversible action '${req.toolName}'. Review arguments before executing:`,
+        title: "Confirm a local dispatch",
+        body: `This creates a dispatch receipt in the simulation. Check the incident ID and region.`,
         payload: req,
       }),
   });
 
   const report = engine.validateAll();
   if (report.valid) {
-    const names = Object.keys(report.networks).join(", ");
     elements.conformanceView.className = "conformance-box";
-    elements.conformanceView.textContent = `Valid MVP Profile 0.3 bundle: networks [${names}] passed schema and graph checks.`;
+    elements.conformanceView.textContent = `Both bundled networks passed local schema and graph checks.`;
   } else {
     elements.conformanceView.className = "conformance-box invalid";
     elements.conformanceView.textContent = `Validation failed: ${report.manifest.errors.concat(report.links.errors).join("; ")}`;
@@ -226,36 +254,42 @@ elements.dispatchForm.addEventListener("submit", async (event) => {
   if (!prompt) {
     return;
   }
-  elements.runBtn.disabled = true;
-  elements.responseStatus.textContent = "Running agent network...";
-  elements.responseStatus.className = "status-line";
+  elements.runBtn.disabled = elements.resetStateBtn.disabled = elements.openSettingsBtn.disabled = true;
+  try {
+    elements.responseStatus.textContent = "Running agent network...";
+    elements.responseStatus.className = "status-line";
 
-  const byok = loadByokProfile();
-  const result = await engine.run({
-    networkName: elements.networkSelect.value,
-    prompt,
-    slyData: {
-      audit_ticket_id: "AUD-2026-402",
-      session_trace_id: "sess-local-01",
-      internal_api_token: "secret-caller-token-do-not-leak",
-    },
-    byok: byok.apiKey ? byok : null,
-    simulateCycle: elements.simulateCycleCheckbox.checked,
-  });
+    const byok = loadByokProfile();
+    const result = await engine.run({
+      networkName: elements.networkSelect.value,
+      prompt,
+      slyData: {
+        audit_ticket_id: "AUD-2026-402",
+        session_trace_id: "sess-local-01",
+        internal_api_token: "secret-caller-token-do-not-leak",
+      },
+      byok: byok.apiKey ? byok : null,
+      simulateCycle: elements.simulateCycleCheckbox.checked,
+    });
 
-  if (result.ok) {
-    elements.responseStatus.textContent = `Completed (${result.mode})`;
-    elements.responseStatus.className = "status-line status-ok";
-    elements.responseOutput.textContent = result.answer;
-  } else {
-    elements.responseStatus.textContent = `Stopped (${result.code || "ERROR"})`;
-    elements.responseStatus.className = "status-line status-err";
-    elements.responseOutput.textContent = result.error;
+    if (result.ok) {
+      elements.responseStatus.textContent = `Completed (${result.mode})`;
+      elements.responseStatus.className = "status-line status-ok";
+      elements.responseOutput.textContent = result.answer;
+    } else {
+      elements.responseStatus.textContent = `Stopped (${result.code || "ERROR"})`;
+      elements.responseStatus.className = "status-line status-err";
+      elements.responseOutput.textContent = result.error;
+    }
+
+    renderTrace(result);
+    renderSiteState();
+  } catch (err) {
+    elements.responseStatus.textContent = "Request stopped.";
+    elements.responseOutput.textContent = err.message;
+  } finally {
+    elements.runBtn.disabled = elements.resetStateBtn.disabled = elements.openSettingsBtn.disabled = false;
   }
-
-  renderTrace(result);
-  renderSiteState();
-  elements.runBtn.disabled = false;
 });
 
 elements.openSettingsBtn.addEventListener("click", () => {
@@ -263,6 +297,7 @@ elements.openSettingsBtn.addEventListener("click", () => {
   elements.byokUrl.value = profile.baseUrl || "https://openrouter.ai/api/v1";
   elements.byokModel.value = profile.model || "openai/gpt-4o-mini";
   elements.byokKey.value = profile.apiKey || "";
+  peerInput.value = profile.peerUrl || "";
   elements.settingsDialog.showModal();
 });
 
@@ -272,12 +307,34 @@ elements.cancelSettingsBtn.addEventListener("click", () => {
 
 elements.deleteKeyBtn.addEventListener("click", () => {
   clearByokProfile();
+  engine.links.networks.relay_dispatch.compliance_peer = "./compliance_desk";
   elements.byokKey.value = "";
   elements.settingsDialog.close();
 });
 
-elements.settingsForm.addEventListener("submit", () => {
+for (const input of [elements.byokUrl, peerInput, elements.byokModel]) {
+  input.addEventListener("input", () => input.setCustomValidity(""));
+}
+elements.settingsForm.addEventListener("submit", (event) => {
+  const peerUrl = peerInput.value.trim();
+  for (const input of [elements.byokUrl, peerInput]) {
+    if ((input.value || (input === elements.byokUrl && elements.byokKey.value))
+        && (!isAllowedWebOrigin(input.value) || /[?#]/.test(input.value))) {
+      event.preventDefault();
+      input.setCustomValidity("Use HTTPS or a local development URL without query parameters.");
+      input.reportValidity();
+      return;
+    }
+  }
+  if (elements.byokKey.value.trim() && !elements.byokModel.value.trim()) {
+    event.preventDefault();
+    elements.byokModel.setCustomValidity("Enter the model name.");
+    elements.byokModel.reportValidity();
+    return;
+  }
+  engine.links.networks.relay_dispatch.compliance_peer = peerUrl || "./compliance_desk";
   saveByokProfile({
+    peerUrl,
     baseUrl: elements.byokUrl.value.trim(),
     model: elements.byokModel.value.trim(),
     apiKey: elements.byokKey.value.trim(),
@@ -286,6 +343,7 @@ elements.settingsForm.addEventListener("submit", () => {
 
 elements.resetStateBtn.addEventListener("click", async () => {
   await bootRuntime();
+  renderTrace({});
   elements.responseStatus.textContent = "State reset.";
   elements.responseStatus.className = "status-line";
   elements.responseOutput.textContent = "Run a scenario above to see multi-agent routing and execution output.";

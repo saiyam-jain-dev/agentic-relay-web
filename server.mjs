@@ -19,9 +19,16 @@ const MIME_TYPES = {
 
 function safeJoin(rootDir, reqPath) {
   const clean = reqPath.split("?")[0].split("#")[0];
-  const decoded = decodeURIComponent(clean);
+  let decoded;
+  try {
+    decoded = decodeURIComponent(clean);
+  } catch {
+    return null;
+  }
+  if (decoded.includes("\0")) return null;
   const resolved = path.resolve(rootDir, `.${decoded}`);
-  if (!resolved.startsWith(path.resolve(rootDir))) {
+  const relative = path.relative(rootDir, resolved);
+  if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
     return null;
   }
   return resolved;

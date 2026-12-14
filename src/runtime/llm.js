@@ -1,3 +1,5 @@
+import { isAllowedWebOrigin } from "./validator.js";
+
 /**
  * Inference adapter supporting:
  * 1. Offline deterministic specialist planning (zero external API keys required)
@@ -8,13 +10,20 @@
  * Call an OpenAI-compatible chat completions endpoint using visitor-supplied BYOK settings.
  * Credentials are sent only to `byok.baseUrl` and never logged or forwarded to peers.
  */
-export async function callByokModel({ byok, systemPrompt, userPrompt, fetchImpl = fetch }) {
+export async function callByokModel({ byok, systemPrompt, userPrompt, fetchImpl = fetch, signal = AbortSignal.timeout(30000) }) {
   if (!byok?.baseUrl || !byok?.apiKey || !byok?.model) {
     throw new Error("Incomplete BYOK configuration: baseUrl, model, and apiKey are required.");
+  }
+  if (!isAllowedWebOrigin(byok.baseUrl) || /[?#]/.test(byok.baseUrl)) {
+    throw new Error("Select an HTTPS router or a loopback development URL without query parameters.");
   }
   const endpoint = `${byok.baseUrl.replace(/\/+$/, "")}/chat/completions`;
   const response = await fetchImpl(endpoint, {
     method: "POST",
+    signal,
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    redirect: "error",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${byok.apiKey}`,
@@ -30,8 +39,7 @@ export async function callByokModel({ byok, systemPrompt, userPrompt, fetchImpl 
   });
 
   if (!response.ok) {
-    const errText = await response.text().catch(() => "");
-    throw new Error(`BYOK router returned HTTP ${response.status}: ${errText.slice(0, 180)}`);
+    throw new Error(`BYOK router returned HTTP ${response.status}`);
   }
 
   const data = await response.json();
@@ -89,10 +97,9 @@ export function decomposePromptDeterministic(prompt, networkName) {
   }
 
   if (
-    lower.includes("patch") ||
-    lower.includes("traffic") ||
-    lower.includes("stage") ||
-    lower.includes("remediat")
+    /\b(stage|prepare|draft)\b/.test(lower) &&
+    !/\b(no|never|avoid|without|not|don't)\b/.test(lower) &&
+    /\b(patch|traffic|shift|remediation)\b/.test(lower)
   ) {
     tasks.push({
       intent: `Stage reversible traffic-shift patch for: ${prompt}`,
@@ -113,7 +120,7 @@ export function decomposePromptDeterministic(prompt, networkName) {
     });
   }
 
-  if (lower.includes("commit") || lower.includes("failover") || lower.includes("dispatch")) {
+  if (/\b(commit|dispatch)\b/.test(lower) && !/\b(no|never|avoid|without|not|don't)\b/.test(lower)) {
     tasks.push({
       intent: `Commit emergency failover dispatch for: ${prompt}`,
       requiredCaps: ["action", "commit", "dispatch"],

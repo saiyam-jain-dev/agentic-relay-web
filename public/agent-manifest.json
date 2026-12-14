@@ -13,8 +13,8 @@
       ],
       "sample_queries": [
         "Triage checkout latency spike on edge-west, validate the site manifest, and stage a traffic shift.",
-        "Run a cross-network compliance audit on incident INC-402 before dispatching a patch.",
-        "Evaluate diamond DAG routing: audit manifest schema and check active incident backlog in parallel.",
+        "Review incident INC-402 with the compliance peer and audit the site manifest.",
+        "Evaluate diamond DAG routing: audit manifest schema and check active incident backlog through two paths.",
         "Commit emergency failover dispatch for INC-402 to primary standby region."
       ]
     },

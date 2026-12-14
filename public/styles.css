@@ -351,3 +351,19 @@ textarea {
 .spacer {
   flex: 1;
 }
+
+.panel, .subpanel, .state-grid, .trace-list { min-width: 0; overflow-wrap: anywhere; }
+.layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.panel h2 { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+#download-trace { font-size:.8rem; padding:.35rem .6rem; }
+.trace-item strong { color:var(--accent); }
+.trace-item { border-inline-start: 3px solid #6bb6a9; }
+#response-output { background:#112d34; color:#e5faf7; line-height:1.65; }
+button:disabled { cursor:default; opacity:.55; }
+.modal { width:min(94vw, 580px); }
+@media (max-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .form-footer, .modal-actions { flex-wrap:wrap; }
+  .topbar { padding:1rem; }
+  .panel { padding:.95rem; }
+}

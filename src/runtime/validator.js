@@ -132,6 +132,7 @@ export function isMcpRef(ref) {
 export function isAllowedWebOrigin(urlString) {
   try {
     const parsed = new URL(urlString);
+    if (parsed.username || parsed.password) return false;
     if (parsed.protocol === "https:") {
       return true;
     }

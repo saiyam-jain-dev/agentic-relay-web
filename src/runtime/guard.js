@@ -72,6 +72,16 @@ export class ExecutionGuard {
     }
   }
 
+  remainingMs() {
+    const left = Math.floor(this.maxExecutionMs - this.elapsedActiveMs());
+    if (left <= 0) {
+      throw Object.assign(new Error("Active execution time exhausted."), {
+        code: GuardErrorCodes.TIMEOUT_EXCEEDED,
+      });
+    }
+    return left;
+  }
+
   elapsedActiveMs() {
     return Math.max(0, this.now() - this.startedAtMs - this.pausedMs);
   }
@@ -108,7 +118,7 @@ export class ExecutionGuard {
       activeStack = new Set(),
     } = params;
 
-    if (this.elapsedActiveMs() > this.maxExecutionMs) {
+    if (this.elapsedActiveMs() >= this.maxExecutionMs) {
       return {
         ok: false,
         code: GuardErrorCodes.TIMEOUT_EXCEEDED,
