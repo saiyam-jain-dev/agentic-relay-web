@@ -1,0 +1,121 @@
+{
+  "metadata": {
+    "description": "Independent peer policy and risk review network for change-control checks and private-context boundary audits.",
+    "sample_queries": [
+      "Review failover change INC-402 for blast radius and data boundary compliance."
+    ]
+  },
+  "llm_config": {
+    "model_name": "openai/gpt-4o-mini",
+    "temperature": 0.1
+  },
+  "max_steps": 8,
+  "max_execution_seconds": 60,
+  "commondefs": {
+    "replacement_strings": {
+      "desk_name": "Compliance Desk"
+    }
+  },
+  "tools": [
+    {
+      "name": "compliance_lead",
+      "function": {
+        "description": "Peer entry agent coordinating policy verification and blast-radius scoring.",
+        "capabilities": [
+          "compliance",
+          "policy",
+          "audit",
+          "risk"
+        ],
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Change request or incident payload to review."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You lead {desk_name}. Delegate policy checks to policy_checker and risk scoring to risk_scorer, then return a concise clearance verdict.",
+      "allow": {
+        "to_downstream": {
+          "sly_data": [
+            "audit_ticket_id"
+          ]
+        },
+        "to_upstream": {
+          "sly_data": [
+            "compliance_clearance"
+          ]
+        }
+      },
+      "tools": [
+        "policy_checker",
+        "risk_scorer"
+      ]
+    },
+    {
+      "name": "policy_checker",
+      "function": {
+        "description": "Checks private-context isolation, consent boundary rules, and irreversible action controls.",
+        "capabilities": [
+          "policy",
+          "privacy",
+          "boundary",
+          "consent"
+        ],
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Policy check input."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Verify that private context keys remain isolated and irreversible writes require explicit visitor confirmation.",
+      "tools": []
+    },
+    {
+      "name": "risk_scorer",
+      "function": {
+        "description": "Calculates a demo risk score from the incident and returns a review marker.",
+        "capabilities": [
+          "risk",
+          "blast-radius",
+          "scoring",
+          "clearance"
+        ],
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Change details for risk scoring."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Score the sample change from 0 to 100 using severity, latency and staged traffic.",
+      "allow": {
+        "to_upstream": {
+          "sly_data": [
+            "compliance_clearance"
+          ]
+        }
+      },
+      "tools": []
+    }
+  ]
+}

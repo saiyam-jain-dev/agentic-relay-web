@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "relay_dispatch",
+  "front_man": "relay_coordinator",
+  "available": false,
+  "reason": "Static browser bundle; site capabilities run locally via registered actions."
+}

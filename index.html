@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agentic Relay Studio | Open Agentic Web MVP</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-block">
+        <span class="badge">Open Agentic Web / 0.3</span>
+        <h1>Agentic Relay Studio</h1>
+        <p class="subtitle">
+          Investigate a sample incident and see exactly which agents acted on it.
+        </p>
+      </div>
+      <div class="topbar-actions">
+        <span id="mode-pill" class="pill pill-offline">Offline Deterministic Mode</span>
+        <button id="open-settings-btn" type="button" class="btn btn-secondary">
+          Model settings
+        </button>
+        <button id="reset-state-btn" type="button" class="btn btn-ghost">Reset State</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel">
+        <h2>Incident desk</h2>
+        <div class="preset-row" id="preset-row">
+          <button
+            type="button"
+            class="preset-btn"
+            data-prompt="Triage checkout latency spike on INC-402, validate the site manifest, and stage a traffic shift."
+          >
+            Stage a patch
+          </button>
+          <button
+            type="button"
+            class="preset-btn"
+            data-prompt="Review incident INC-402 with the compliance peer and audit the site manifest."
+          >
+            Peer review
+          </button>
+          <button
+            type="button"
+            class="preset-btn"
+            data-prompt="Evaluate diamond DAG routing: audit manifest schema and check active incident backlog INC-402."
+          >
+            Check two paths
+          </button>
+          <button
+            type="button"
+            class="preset-btn"
+            data-prompt="Commit emergency failover dispatch for INC-402 to primary standby region."
+          >
+            Dispatch
+          </button>
+        </div>
+
+        <form id="dispatch-form" class="dispatch-form">
+          <label for="network-select" class="field-label">Target network</label>
+          <select id="network-select" class="select-input">
+            <option value="relay_dispatch">relay_dispatch (front_man: relay_coordinator)</option>
+            <option value="compliance_desk">compliance_desk (front_man: compliance_lead)</option>
+          </select>
+
+          <label for="prompt-input" class="field-label">Request</label>
+          <textarea
+            id="prompt-input"
+            rows="3"
+            placeholder="Describe an incident triage, manifest audit, or remediation task..."
+          >Triage checkout latency spike on INC-402, validate the site manifest, and stage a traffic shift.</textarea>
+
+          <div class="form-footer">
+            <label class="checkbox-label">
+              <input type="checkbox" id="simulate-cycle-checkbox" />
+              Simulate a routing loop
+            </label>
+            <button id="run-btn" type="submit" class="btn btn-primary">Run request</button>
+          </div>
+        </form>
+
+        <div class="subpanel">
+          <h3>Result</h3>
+          <div role="status" id="response-status" class="status-line">Ready.</div>
+          <pre id="response-output" class="output-box">Pick a request and run it. All incident changes stay in this tab.</pre>
+        </div>
+
+        <div class="subpanel">
+          <h3>Sample incidents and local receipts</h3>
+          <div id="incidents-view" class="state-grid"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2><span>Execution trace</span><button type="button" disabled id="download-trace" class="btn btn-secondary">Save trace</button></h2>
+        <div id="budget-bar" class="budget-bar">
+          <span>Invocations: 0</span>
+          <span>Peer Hops: 0</span>
+          <span>Active Time: 0ms</span>
+        </div>
+
+        <div class="subpanel">
+          <h3>Agent handoffs</h3>
+          <div id="trace-edges" class="trace-list">
+            <p class="muted">No edges recorded yet.</p>
+          </div>
+        </div>
+
+        <div class="subpanel">
+          <h3>Events and redacted private fields</h3>
+          <div id="trace-events" class="trace-list">
+            <p class="muted">No events recorded yet.</p>
+          </div>
+        </div>
+
+        <div class="subpanel">
+          <h3>Published files</h3>
+          <div id="conformance-view" class="conformance-box">Checking manifest...</div>
+          <div class="artifact-links">
+            <a href="./agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json</a>
+            <a href="./links.json" target="_blank" rel="noopener">links.json</a>
+            <a href="./networks/relay_dispatch.network.json" target="_blank" rel="noopener"
+              >relay_dispatch.network.json</a
+            >
+            <a href="./networks/compliance_desk.network.json" target="_blank" rel="noopener"
+              >compliance_desk.network.json</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="settings-dialog" class="modal">
+      <form id="settings-form" method="dialog" class="modal-card">
+        <h3>Model and peer settings</h3>
+        <p class="muted">
+          Your browser stores the key on this origin. Only the selected model service receives it. A custom peer runs a read-only review using that model and may incur charges.
+        </p>
+        <label class="field-label" for="peer-url">Peer network URL (blank uses the local desk)</label>
+        <input id="peer-url" type="url" class="text-input" placeholder="https://example.org/review" />
+        <label class="field-label" for="byok-url">OpenAI-compatible Base URL</label>
+        <input
+          id="byok-url"
+          type="url"
+          class="text-input"
+          placeholder="https://openrouter.ai/api/v1"
+        />
+
+        <label class="field-label" for="byok-model">Model</label>
+        <input
+          id="byok-model"
+          type="text"
+          class="text-input"
+          placeholder="openai/gpt-4o-mini"
+        />
+
+        <label class="field-label" for="byok-key">API Key (leave blank for offline mode)</label>
+        <input
+          id="byok-key"
+          type="password"
+          class="text-input"
+          autocomplete="off"
+          placeholder="sk-..."
+        />
+
+        <div class="modal-actions">
+          <button id="delete-key-btn" type="button" class="btn btn-danger">Delete Stored Key</button>
+          <div class="spacer"></div>
+          <button id="cancel-settings-btn" type="button" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="consent-dialog" class="modal">
+      <div class="modal-card">
+        <h3 id="consent-title">Confirm Action</h3>
+        <p id="consent-body" class="consent-body"></p>
+        <pre id="consent-payload" class="output-box"></pre>
+        <div class="modal-actions">
+          <div class="spacer"></div>
+          <button id="consent-deny-btn" type="button" class="btn btn-danger">Deny</button>
+          <button id="consent-approve-btn" type="button" class="btn btn-primary">Approve</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

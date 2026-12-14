@@ -1,0 +1,32 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "relay_dispatch",
+      "front_man": "relay_coordinator",
+      "aliases": [
+        "relay_dispatch",
+        "relay_coordinator"
+      ],
+      "url": "relay_dispatch"
+    },
+    {
+      "network": "compliance_desk",
+      "front_man": "compliance_lead",
+      "aliases": [
+        "compliance_desk",
+        "compliance_lead"
+      ],
+      "url": "compliance_desk"
+    }
+  ],
+  "imports": [
+    {
+      "slot": "compliance_peer",
+      "default_url": "./compliance_desk"
+    }
+  ],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
