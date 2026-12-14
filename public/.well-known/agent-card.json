@@ -1,0 +1,22 @@
+{
+  "name": "Agentic Relay Studio",
+  "description": "Open Agentic Web MVP Profile 0.3 multi-agent relay and incident triage network.",
+  "url": "./agent-manifest.json",
+  "version": "1.0.0",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "skills": [
+    {
+      "id": "relay_dispatch",
+      "name": "Relay Incident Dispatch",
+      "description": "Capability-weighted multi-agent incident triage, manifest validation, and remediation planning."
+    },
+    {
+      "id": "compliance_desk",
+      "name": "Compliance Desk Peer",
+      "description": "Peer change-control policy verification and risk scoring."
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "brand": "Agentic Relay Studio",
+  "networks": [
+    {
+      "name": "relay_dispatch",
+      "front_man": "relay_coordinator",
+      "hocon": "./networks/relay_dispatch.network.json",
+      "description": "Capability-weighted multi-agent dispatcher for incident triage, manifest validation, remediation planning, and compliance handoffs.",
+      "tags": [
+        "agentic-web",
+        "capability-routing",
+        "incident-triage"
+      ],
+      "sample_queries": [
+        "Triage checkout latency spike on edge-west, validate the site manifest, and stage a traffic shift.",
+        "Run a cross-network compliance audit on incident INC-402 before dispatching a patch.",
+        "Evaluate diamond DAG routing: audit manifest schema and check active incident backlog in parallel.",
+        "Commit emergency failover dispatch for INC-402 to primary standby region."
+      ]
+    },
+    {
+      "name": "compliance_desk",
+      "front_man": "compliance_lead",
+      "hocon": "./networks/compliance_desk.network.json",
+      "description": "Independent peer policy and risk review network for change-control checks and data boundary audits.",
+      "tags": [
+        "compliance",
+        "policy-audit",
+        "peer-network"
+      ],
+      "sample_queries": [
+        "Review failover change INC-402 for blast radius and data boundary compliance."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "mock": false,
+    "publisher_funded": false,
+    "byok_router": "https://openrouter.ai/api/v1",
+    "note": "Offline deterministic specialist routing runs without a key. Supply any OpenAI-compatible router URL, model, and API key in browser settings for live model inference."
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:4173",
+    "http://localhost:4173"
+  ],
+  "peer_policy": {
+    "mode": "consent_required",
+    "deny_origins": [],
+    "allow_same_origin": true,
+    "note": "External origins require explicit visitor consent before loading manifests or dispatching tasks."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "relay_dispatch",
+    "front_man": "relay_coordinator",
+    "available": false,
+    "reason": "Static browser bundle; site capabilities run locally via registered actions."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "relay_dispatch",
+        "front_man": "relay_coordinator",
+        "aliases": [
+          "relay_dispatch",
+          "relay_coordinator"
+        ],
+        "url": "relay_dispatch"
+      },
+      {
+        "network": "compliance_desk",
+        "front_man": "compliance_lead",
+        "aliases": [
+          "compliance_desk",
+          "compliance_lead"
+        ],
+        "url": "compliance_desk"
+      }
+    ],
+    "imports": [
+      {
+        "slot": "compliance_peer",
+        "default_url": "./compliance_desk"
+      }
+    ],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "agentTools": [
+      "inspect_manifest",
+      "list_incidents",
+      "stage_patch",
+      "commit_dispatch"
+    ]
+  }
+}

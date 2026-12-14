@@ -1,0 +1,254 @@
+{
+  "metadata": {
+    "description": "Capability-weighted multi-agent dispatcher for incident triage, schema validation, remediation planning, and compliance handoffs.",
+    "sample_queries": [
+      "Triage checkout latency spike on edge-west, validate the site manifest, and stage a traffic shift.",
+      "Run a cross-network compliance audit on incident INC-402 before dispatching a patch.",
+      "Evaluate diamond DAG routing: audit manifest schema and check active incident backlog in parallel.",
+      "Commit emergency failover dispatch for INC-402 to primary standby region."
+    ]
+  },
+  "llm_config": {
+    "model_name": "openai/gpt-4o-mini",
+    "temperature": 0.2
+  },
+  "max_steps": 12,
+  "max_execution_seconds": 90,
+  "commondefs": {
+    "replacement_strings": {
+      "site_name": "Agentic Relay Studio",
+      "grounding_rules": "Ground all answers in registered site actions, schema checks, and peer responses. Never fabricate incident IDs, receipts, or compliance approvals."
+    },
+    "replacement_values": {
+      "default_retry_budget": 1
+    }
+  },
+  "link_slots": {
+    "compliance_peer": {
+      "description": "Optional external or local peer network for change-control and risk compliance verification.",
+      "required": false
+    }
+  },
+  "link_labels": {
+    "compliance_peer": "Compliance Desk Peer"
+  },
+  "tools": [
+    {
+      "name": "relay_coordinator",
+      "function": {
+        "description": "Entry coordinator that decomposes requests, scores specialist candidates by capability and trust decay, and merges verified outputs.",
+        "capabilities": [
+          "orchestration",
+          "decomposition",
+          "synthesis",
+          "routing"
+        ],
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "User or peer request to triage and route."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You coordinate multi-agent incident triage and relay tasks at {site_name}. {grounding_rules} Decompose the request, route subtasks to specialist agents or compliance_peer, and return a structured summary.",
+      "allow": {
+        "to_downstream": {
+          "sly_data": [
+            "audit_ticket_id",
+            "session_trace_id"
+          ]
+        },
+        "from_downstream": {
+          "sly_data": [
+            "compliance_clearance",
+            "dispatch_receipt"
+          ]
+        },
+        "to_upstream": {
+          "sly_data": [
+            "dispatch_receipt",
+            "compliance_clearance"
+          ]
+        }
+      },
+      "tools": [
+        "triage_analyst",
+        "schema_auditor",
+        "remediation_planner",
+        "site_action_runner",
+        "compliance_peer"
+      ]
+    },
+    {
+      "name": "triage_analyst",
+      "function": {
+        "description": "Inspects active incidents, classifies severity, and identifies affected services or regions.",
+        "capabilities": [
+          "triage",
+          "incident",
+          "latency",
+          "diagnostics",
+          "severity"
+        ],
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Incident description or service query."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Analyze the reported issue at {site_name}. Read current incidents using website_list_incidents before classifying severity.",
+      "allow": {
+        "to_downstream": {
+          "sly_data": [
+            "audit_ticket_id"
+          ]
+        }
+      },
+      "tools": [
+        "website_list_incidents",
+        "site_action_runner"
+      ]
+    },
+    {
+      "name": "schema_auditor",
+      "function": {
+        "description": "Validates agent-manifest.json, links.json, and network definitions for conformance and peer policy safety.",
+        "capabilities": [
+          "schema",
+          "manifest",
+          "validation",
+          "conformance",
+          "audit"
+        ],
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Validation scope or manifest inspection target."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Inspect the published manifest and network definitions using website_inspect_manifest. Report any policy gaps or missing links.",
+      "tools": [
+        "website_inspect_manifest",
+        "site_action_runner"
+      ]
+    },
+    {
+      "name": "remediation_planner",
+      "function": {
+        "description": "Prepares traffic-shift patches, failover steps, and invokes compliance_peer when risk review is needed.",
+        "capabilities": [
+          "remediation",
+          "patch",
+          "failover",
+          "traffic",
+          "rollout"
+        ],
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Target incident and proposed mitigation."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Draft a bounded remediation plan for {site_name}. Stage reversible patches with website_stage_patch and consult compliance_peer before irreversible failover.",
+      "allow": {
+        "to_downstream": {
+          "sly_data": [
+            "audit_ticket_id"
+          ]
+        },
+        "from_downstream": {
+          "sly_data": [
+            "compliance_clearance"
+          ]
+        }
+      },
+      "tools": [
+        "website_stage_patch",
+        "compliance_peer",
+        "site_action_runner"
+      ]
+    },
+    {
+      "name": "site_action_runner",
+      "function": {
+        "description": "Executes validated local site actions, including read lookups, reversible patch staging, and user-confirmed irreversible dispatches.",
+        "capabilities": [
+          "action",
+          "commit",
+          "dispatch",
+          "execution",
+          "state"
+        ],
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Action request and target incident identifier."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Invoke only exact registered website_* actions. Never bypass user confirmation for irreversible actions.",
+      "allow": {
+        "to_upstream": {
+          "sly_data": [
+            "dispatch_receipt"
+          ]
+        }
+      },
+      "tools": [
+        "website_inspect_manifest",
+        "website_list_incidents",
+        "website_stage_patch",
+        "website_commit_dispatch"
+      ]
+    },
+    {
+      "name": "website_inspect_manifest",
+      "toolbox": "website_inspect_manifest"
+    },
+    {
+      "name": "website_list_incidents",
+      "toolbox": "website_list_incidents"
+    },
+    {
+      "name": "website_stage_patch",
+      "toolbox": "website_stage_patch"
+    },
+    {
+      "name": "website_commit_dispatch",
+      "toolbox": "website_commit_dispatch"
+    }
+  ]
+}

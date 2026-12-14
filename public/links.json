@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "networks": {
+    "relay_dispatch": {
+      "compliance_peer": "./compliance_desk"
+    },
+    "compliance_desk": {}
+  }
+}
