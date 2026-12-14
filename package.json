@@ -1,0 +1,17 @@
+{
+  "name": "agentic-relay-web",
+  "version": "1.0.0",
+  "description": "Browser-native multi-agent capability router and Open Agentic Web MVP Profile 0.3 site.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Saiyam Jain <saiyamjain.dev@gmail.com>",
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
