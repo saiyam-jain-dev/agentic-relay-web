@@ -385,7 +385,8 @@ button:disabled { cursor:default; opacity:.55; }
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.trace-item::before {
+#trace-events .trace-item { padding-left: 4px; }
+#trace-edges .trace-item::before {
   content: counter(step, decimal-leading-zero);
   position: absolute;
   left: 4px;
