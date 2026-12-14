@@ -367,3 +367,36 @@ button:disabled { cursor:default; opacity:.55; }
   .topbar { padding:1rem; }
   .panel { padding:.95rem; }
 }
+
+.panel { box-shadow: none; border-radius: 8px; }
+.subpanel { box-shadow: none; }
+.preset-row { gap: 8px; flex-wrap: wrap; }
+.preset-btn, .btn { min-height: 36px; }
+.trace-list { counter-reset: step; gap: 0; }
+.trace-item {
+  counter-increment: step;
+  position: relative;
+  padding: 12px 8px 12px 44px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  font-size: .875rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#trace-events .trace-item { padding-left: 4px; }
+#trace-edges .trace-item::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  padding: 4px;
+  color: #075e57;
+  background: #ddf3ef;
+  border-radius: 4px;
+  font: 600 12px/1.25 var(--mono);
+}
+.trace-item:last-child { border-bottom: 0; }
+
+:focus-visible { outline: 3px solid #2068bf; outline-offset: 3px; }
